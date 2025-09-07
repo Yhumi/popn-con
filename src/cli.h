@@ -1,1 +1,1 @@
-void cli_run();
+void cli_print_idle();

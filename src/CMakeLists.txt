@@ -1,7 +1,7 @@
 function(make_firmware board)
     pico_sdk_init()
     add_executable(${board}
-        popn.c button.c cli.c usb_descriptors.c
+        popn.c button.c cli.c usb_descriptors.c led.c
     )
     target_compile_definitions(${board} PUBLIC BOARD_popn_PICO
                                PICO_XOSC_STARTUP_DELAY_MULTIPLIER=6)

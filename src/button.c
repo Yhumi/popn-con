@@ -3,7 +3,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include "hardware/gpio.h" 
+#include "pico/stdlib.h"
+
+#include "hardware/gpio.h"
 #include "hardware/timer.h"
 #include "hardware/pwm.h"
 
@@ -27,6 +29,8 @@ void button_init() {
         gpio_set_dir(gpio, GPIO_IN);
         gpio_pull_up(gpio);
     }
+
+    sleep_ms(1);
 
     button_reading = 0;
     for (int i = 0; i < BUTTON_GPIO_LEN; i++) {

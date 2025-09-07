@@ -29,6 +29,7 @@
           export PICO_EXTRAS_FETCH_FROM_GIT=on
           export BOARD=pico
           export PICO_BOARD=pico
+          export GCC_PATH=${pkgs.gcc}
         '';
       };
     }
