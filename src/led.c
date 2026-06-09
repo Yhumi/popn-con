@@ -75,7 +75,7 @@ void light_idle_update()
     static int s_idleFrameWait = 0;
     if ( s_idleButtonIdx == 0 && s_idleFrameWait++ != ANIM_WAIT_BETWEEN_BUTTONS_FRAMES )
     {
-        cli_print_idle();
+        //cli_print_idle();
         return;
     }
     s_idleFrameWait = 0;
@@ -102,7 +102,7 @@ void light_idle_update()
         s_idleButtonIdx = 0;
     }
 
-    cli_print_idle();
+    //cli_print_idle();
 }
 
 void light_update() {

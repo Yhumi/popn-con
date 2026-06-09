@@ -40,20 +40,24 @@ static void core1_loop() {
 
 struct __attribute__((packed)) {
     uint16_t buttons;
-} hid_report, old_hid_report;
+} hid_report = {0};
 
 #define ALL_BUTTON_MASK 0x7fff
 
 void hid_update() {
+    static uint64_t last_report = 0;
+    uint64_t now = time_us_64();
+    if (now - last_report < 1000) {
+        return;
+    }
+    last_report = now;
+
     uint16_t buttons = button_read();
 
-    hid_report.buttons = buttons & ALL_BUTTON_MASK;
+    hid_report.buttons = buttons;
 
     if (tud_hid_ready()) {
-        if ((memcmp(&hid_report, &old_hid_report, sizeof(hid_report)) != 0) &&
-             tud_hid_report(REPORT_ID_JOYSTICK, &hid_report, sizeof(hid_report))) {
-            old_hid_report = hid_report;
-        }
+        tud_hid_n_report(0, REPORT_ID_JOYSTICK, &hid_report, sizeof(hid_report));
     }
 }
 
@@ -65,8 +69,10 @@ void core0_loop() {
         button_update();
         hid_update();
 
+        cli_run();
+
         sleep_until(next_frame);
-        next_frame += 1000;
+        next_frame += 1001;
     }
 }
 
@@ -100,6 +106,8 @@ void init() {
     button_init();
     light_init();
 
+    cli_init();
+
     bootsel_mode();
 }
 
@@ -129,6 +137,10 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id,
 {
     if (report_id == REPORT_ID_LIGHTS) {
         if (bufsize < 9) {
+            return;
+        }
+
+        if (bufsize > 12) {
             return;
         }
 

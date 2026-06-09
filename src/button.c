@@ -46,7 +46,7 @@ uint8_t button_gpio_len()
     return BUTTON_GPIO_LEN;
 }
 
-#define DEBOUNCE_FREEZE_TIME_US 500
+#define DEBOUNCE_FREEZE_TIME_US 3000
 void button_update()
 {
     uint64_t now = time_us_64();

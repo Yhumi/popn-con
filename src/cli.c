@@ -1,14 +1,42 @@
+#include "cli.h"
+
 #include <stdio.h>
+#include <string.h>
 
 #include "pico/stdlib.h"
+#include "pico/bootrom.h"
 
 #include "board_defs.h"
 
 #include "button.h"
 #include "led.h"
 
-static const uint8_t light_button_map[9] = LED_MAP;
-#define LED_GPIO_LEN (sizeof(light_button_map))
+#define MAX_COMMANDS 32
+#define MAX_PARAMETERS 6
+#define MAX_PARAMETER_LENGTH 20
+
+const char *cli_prompt = "Pop'n> ";
+const char *cli_logo = "Pop'n Con";
+
+static const char *commands[MAX_COMMANDS];
+static const char *helps[MAX_COMMANDS];
+static cmd_handler_t handlers[MAX_COMMANDS];
+static int max_cmd_len = 0;
+
+static int num_commands = 0;
+
+void cli_register(const char *cmd, cmd_handler_t handler, const char *help)
+{
+    if (num_commands < MAX_COMMANDS) {
+        commands[num_commands] = cmd;
+        handlers[num_commands] = handler;
+        helps[num_commands] = help;
+        num_commands++;
+        if (strlen(cmd) > max_cmd_len) {
+            max_cmd_len = strlen(cmd);
+        }
+    }
+}
 
 void printbits(uint8_t x)
 {
@@ -16,17 +44,134 @@ void printbits(uint8_t x)
         putchar('0'+((x>>(i-1))&1));
 }
 
-void cli_print_idle() {
+void handle_reboot(int argc, char *argv[]) {
+    printf("Rebooting into BOOTSEL mode...");
+    sleep_ms(150);
+    rom_reset_usb_boot(0, 0);
+}
+
+// return -1 if not matched, return -2 if ambiguous
+int cli_match_prefix(const char *str[], int num, const char *prefix)
+{
+    int match = -1;
+    bool found = false;
+
+    for (int i = 0; (i < num) && str[i]; i++) {
+        if (strncasecmp(str[i], prefix, strlen(prefix)) == 0) {
+            if (found) {
+                return -2;
+            }
+            found = true;
+            match = i;
+        }
+    }
+
+    return match;
+}
+
+static void handle_help(int argc, char *argv[])
+{
+    printf("%s\n", cli_logo);
+    printf("Available commands:\n");
+    for (int i = 0; i < num_commands; i++) {
+        printf("%*s: %s\n", max_cmd_len + 2, commands[i], helps[i]);
+    }
+}
+
+static char cmd_buf[256];
+static int cmd_len = 0;
+
+static void process_cmd()
+{
+    char *argv[MAX_PARAMETERS];
+    int argc;
+
+    char *cmd = strtok(cmd_buf, " \n");
+
+    if (strlen(cmd) == 0) {
+        return;
+    }
+
+    argc = 0;
+    while ((argc < MAX_PARAMETERS) &&
+           (argv[argc] = strtok(NULL, " ,\n")) != NULL) {
+        argc++;
+    }
+
+    int match = cli_match_prefix(commands, num_commands, cmd);
+    if (match == -2) {
+        printf("Ambiguous command.\n");
+        return;
+    } else if (match == -1) {
+        printf("Unknown command.\n");
+        handle_help(0, NULL);
+        return;
+    }
+
+    handlers[match](argc, argv);
+}
+
+void cli_run() {
+    static bool was_connected = false;
+    static uint64_t connect_time = 0;
+    static bool welcomed = false;
+
     bool connected = stdio_usb_connected();
+
+    bool just_connected = connected && !was_connected;
+    was_connected = connected;
+
     if (!connected) {
         return;
     }
 
-    bool* light_buffer = get_light_buffer();
-
-    for (int i = LED_GPIO_LEN - 1; i >= 0; i--) {
-        putchar(light_buffer[i] + '0');
+    if (just_connected) {
+        connect_time = time_us_64();
+        welcomed = false;
+        return;
     }
 
-    putchar('\n');
+    if (!welcomed && (time_us_64() - connect_time > 200000)) {
+        welcomed = true;
+        cmd_len = 0;
+        handle_help(0, NULL);
+        printf("\n%s", cli_prompt);
+    }
+
+    int c = getchar_timeout_us(0);
+    if (c < 0) {
+        return;
+    }
+
+    if (c == '\b' || c == 127) { // both backspace and delete
+        if (cmd_len > 0) {
+            cmd_len--;
+            printf("\b \b");
+        }
+        return;
+    }
+
+    if ((c != '\n') && (c != '\r')) {
+
+        if (cmd_len < sizeof(cmd_buf) - 2) {
+            cmd_buf[cmd_len] = c;
+            printf("%c", c);
+            cmd_len++;
+        }
+        return;
+    }
+
+    cmd_buf[cmd_len] = '\0';
+    cmd_len = 0;
+
+    printf("\n");
+
+    process_cmd();
+
+    printf(cli_prompt);
+}
+
+void cli_init() {
+    cli_register("?", handle_help, "Display this help message.");
+    cli_register("bootsel", handle_reboot, "Reboots into BOOTSEL mode.");
 }

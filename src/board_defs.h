@@ -1,17 +1,17 @@
-#define BT_L_W      19
-#define BT_L_Y      21
-#define BT_L_G      18
+#define BT_L_W      11
+#define BT_L_Y      12
+#define BT_L_G      13
 
-#define BT_L_B      20
-#define BT_N_R      13
-#define BT_R_B      10
+#define BT_L_B      14
+#define BT_N_R      15
+#define BT_R_B      16
 
-#define BT_R_G      12
-#define BT_R_Y      9
-#define BT_R_W      11
+#define BT_R_G      17
+#define BT_R_Y      18
+#define BT_R_W      19
 
-#define BT_SRV      6
-#define BT_TST      7
+#define BT_SRV      20
+#define BT_TST      21
 
 #define BT_DEFS     { BT_L_W, BT_L_Y, BT_L_G, BT_L_B, BT_N_R, BT_R_B, BT_R_G, BT_R_Y, BT_R_W, BT_SRV, BT_TST }
 
