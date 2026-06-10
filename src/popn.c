@@ -20,7 +20,7 @@
 #include "led.h"
 
 static void update_pico_led(bool led_on) {
-    gpio_put(PICO_DEFAULT_LED_PIN, led_on);
+    //gpio_put(, led_on);
 }
 
 static mutex_t core1_io_lock;
@@ -87,8 +87,8 @@ static void bootsel_mode() {
 }
 
 void pico_led_init() {
-    gpio_init(PICO_DEFAULT_LED_PIN);
-    gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
+    //gpio_init(PICO_DEFAULT_LED_PIN);
+    //gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
 }
 
 void init() {

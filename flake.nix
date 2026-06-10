@@ -27,8 +27,8 @@
           export PICO_SDK_DIR=${pkgs.pico-sdk}/lib/pico-sdk
           export PICO_SDK_FETCH_FROM_GIT=on
           export PICO_EXTRAS_FETCH_FROM_GIT=on
-          export BOARD=pico
-          export PICO_BOARD=pico
+          export BOARD=pico2_w
+          export PICO_BOARD=pico2_w
           export GCC_PATH=${pkgs.gcc}
         '';
       };
